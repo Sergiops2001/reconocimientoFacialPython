@@ -1,3 +1,5 @@
+https://github.com/z-mahmud22/Dlib_Windows_Python3.x/raw/main/dlib-19.24.99-cp312-cp312-win_amd64.whl
+git+https://github.com/ageitgey/face_recognition_models
 face_recognition
 opencv-python
-numpy
+numpy<2.0.0

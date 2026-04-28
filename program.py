@@ -38,38 +38,39 @@ s=True # para activar o desactivar el procesamiento
 now = datetime.now()
 current_date = now.strftime("%d-%m-%Y")
 # creacion del fichero con la fecha
-f = open(current_date + ".csv", "w+", newline='')
-writer = csv.writer(f)
+with open(current_date + ".csv", "a", newline='') as f:
+    writer = csv.writer(f)
 
-while True:
-    _, frame = video_capture.read() # lee un frame de la cara
-    small_frame = cv2.resize(frame, (0, 0), fx=0.25, fy=0.25) # reduce el frame un 25% para hacerlo mas rapido
-    rgb_small_frame = small_frame[:, :, ::-1] # invierte el orden de los canales de color de BGR a RGB, porque opencv usa BGR y face_recognition usa RGB
-    if s:
-        face_locations = face_recognition.face_locations(rgb_small_frame) # detecta donde estan las caras en el frame ( devuelve coordenadas)
-        face_encodings = face_recognition.face_encodings(rgb_small_frame, face_locations) # genera los 128 numeros de cada cara, usando la ubicacion previa
-        face_names = []
-        # iteracion sobre cada cara detectada en el frame
-        for face_encoding in face_encodings:
-            matches = face_recognition.compare_faces(known_face_encoding, face_encoding) # compara la cara con la de la bd (True/False)
-            name = ""
-            face_distances = face_recognition.face_distance(known_face_names, face_encoding) # calcula la distancia matematica entre la cara detectada y la conocida
-            best_match_index = np.argmin(face_distances) # devuelve la mas parecida, la que menos distancia tiene
-            # si hay match, asigna el nombre a la cara detectada
-            if matches[best_match_index]:
-                name = known_faces_names[best_match_index]
-            face_names.append(name)
-            # registra a la persona, la elimina de pendientes y escribe su nombre y hora
-            if name in known_faces_names:
-                known_faces_names.remove(name)
-                print(known_faces_names)
-                current_time = datetime.now().strftime("%H:%M:%S")
-                writer.writerow([name, current_time])
-    # muestra ek frame en una ventana, q para salir
-    cv2.imshow("Attendance system", frame)
-    if cv2.waitKey(1) & 0xFF == ord("q"):
-        break
-# libera la camara, cierra las ventanas y cierra el fichero csv
+    while True:
+        ret, frame = video_capture.read() # lee un frame de la cara
+        if not ret:
+            break
+        small_frame = cv2.resize(frame, (0, 0), fx=0.25, fy=0.25) # reduce el frame un 25% para hacerlo mas rapido
+        rgb_small_frame = np.ascontiguousarray(small_frame[:, :, ::-1]) # Asegura que el array sea contiguo en memoria para dlib
+        if s:
+            face_locations = face_recognition.face_locations(rgb_small_frame) # detecta donde estan las caras en el frame ( devuelve coordenadas)
+            face_encodings = face_recognition.face_encodings(rgb_small_frame, face_locations) # genera los 128 numeros de cada cara, usando la ubicacion previa
+            face_names = []
+            # iteracion sobre cada cara detectada en el frame
+            for face_encoding in face_encodings:
+                matches = face_recognition.compare_faces(known_face_encoding, face_encoding) # compara la cara con la de la bd (True/False)
+                name = ""
+                face_distances = face_recognition.face_distance(known_face_encoding, face_encoding) # calcula la distancia matematica entre la cara detectada y la conocida
+                best_match_index = np.argmin(face_distances) # devuelve la mas parecida, la que menos distancia tiene
+                # si hay match, asigna el nombre a la cara detectada
+                if matches[best_match_index]:
+                    name = known_faces_names[best_match_index]
+                face_names.append(name)
+                # registra a la persona, la elimina de pendientes y escribe su nombre y hora
+                if name in known_faces_names:
+                    known_faces_names.remove(name)
+                    print(known_faces_names)
+                    current_time = datetime.now().strftime("%H:%M:%S")
+                    writer.writerow([name, current_time])
+        # muestra ek frame en una ventana, q para salir
+        cv2.imshow("Attendance system", frame)
+        if cv2.waitKey(1) & 0xFF == ord("q"):
+            break
+# libera la camara y cierra las ventanas (el archivo se cierra solo por el bloque 'with')
 video_capture.release()
 cv2.destroyAllWindows()
-f.close()
